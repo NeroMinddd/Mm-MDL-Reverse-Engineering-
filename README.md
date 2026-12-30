@@ -49,6 +49,13 @@ Coming soon☺️
 Не до конца раскрыта логика бокового блока 0x14028e796 внутри MiProbeLockFrame после отклонений по MiSystemPartition или (rdx+0x8b9c).
 Не зафиксировано точное ветвление MmTrackLockedPages на пути успеха в финале MmProbeAndLockPages
 
+**MmMapLockedPagesSpecifyCache**
+
+Сначала показалось, что в MiFillSystemPtes мы делим PFN на 32 и смотрим флаги/статус, но по факту там shr ecx, 0x10, маски 0xc0/0x80 и проверки владельца (gs:0x188). Идея про индексы таблиц и перезапись самого PFN тоже отпала: мутации байтов на стеке не ломают основной путь, а в цикле по шагу 0x30 собирается PTE и пишется в слот PTE (mov qword [r12], rbx, шаг +0x8).   
+
+На happy path после MiFillSystemPtes развилка js уводит в откат/BSOD (MiReleasePtes, MiIssueNoPtesBugcheck), а test r8b, 0x1 / je 0x1402bec96 — в пост обработку  и опциональный MiInsertPteTracker. Возвращаем не сырой результат резерва, а системный VA внутри окна с учётом смещения внутри страницы.   
+
+
 **IoAllocateMdl**
 
 Первый аргумент (rcx -> rbp, r14d) - адрес буфера. 
